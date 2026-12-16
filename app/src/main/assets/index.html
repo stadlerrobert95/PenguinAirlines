@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pingvin légitársaság – segéd</title>
+<meta name="claude:search" content="Játékvezető segédeszköz a Pingvin légitársaság (Penguin Airlines) valós idejű társasjátékhoz. Állítható visszaszámláló a homokóra helyett, az utolsó 10 másodpercben hangjelzéssel, kártya-, hiba- és időjelző-számláló, automatikus pontozás, csapat-eredménytábla 12 pontig, valamint kooperatív mód rangokkal. Az eljátszott játékok a résztvevők neveivel együtt elmenthetők és visszanézhetők, győzelmi toplistával. Pilótafülke-hangulatú, sötétkék és piros felület nagy gombokkal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e8f3fb,#08131f);--panel:light-dark(#ffffff,#122436);--ink:light-dark(#0b1a2a,#eaf4ff);--mut:light-dark(#4d6378,#9db3c8);--sky:#1f8fe0;--red:#e2322b;--ok:#1aa05a;--yel:#f6c344;--line:light-dark(#cfe0ee,#24405a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:48px;border:0;border-radius:14px;padding:10px 14px;font-weight:600;cursor:pointer;background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+main{max-width:640px;margin:0 auto;padding:12px 16px 40px}
+h1{font-size:clamp(26px,7vw,36px);line-height:1.05;margin:6px 0 2px;font-weight:800}
+h2{font-size:20px;margin:18px 0 8px}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--panel);border-radius:18px;padding:14px;box-shadow:0 1px 0 var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sky);color:#fff;padding:14px 16px 16px}
+header .in{max-width:640px;margin:0 auto;display:flex;gap:12px;align-items:center}
+header svg{flex:none;width:56px;height:56px}
+header p{margin:0;opacity:.9;font-size:14px}
+</style>
+<header><div class="in">
+<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="36" rx="18" ry="22" fill="#0b1a2a"/><ellipse cx="32" cy="40" rx="12" ry="16" fill="#fff"/><circle cx="26" cy="26" r="3" fill="#fff"/><circle cx="38" cy="26" r="3" fill="#fff"/><circle cx="26.5" cy="26.5" r="1.5" fill="#0b1a2a"/><circle cx="38.5" cy="26.5" r="1.5" fill="#0b1a2a"/><path d="M28 31h8l-4 5z" fill="#f6c344"/><path d="M14 18h36l-4-8H18z" fill="#e2322b"/><rect x="14" y="17" width="36" height="4" rx="2" fill="#fff"/><path d="M14 36 2 44l14-2zM50 36l12 8-14-2z" fill="#0b1a2a"/></svg>
+<div><h1>Pingvin légitársaság</h1><p>Toronyirányító-segéd: időzítő, pontozás, körök</p></div>
+</div></header>
+
+<main id="app"></main>
+
+<style>
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+.team{display:flex;gap:8px;margin-bottom:8px}
+.team input{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+label.f{display:block;margin:10px 0 4px;font-weight:600}
+select{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;width:100%}
+.go{background:var(--red);color:#fff;box-shadow:none;font-size:20px;width:100%;margin-top:16px;min-height:60px}
+.clock{position:relative;display:grid;place-items:center;margin:8px auto 4px;width:min(72vw,280px);aspect-ratio:1}
+.clock svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.clock .t{font-size:clamp(56px,18vw,88px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.clock .s{font-size:14px;color:var(--mut);text-align:center}
+.clock.low .t{color:var(--red)}
+.who{text-align:center;margin-top:10px}
+.who b{font-size:24px;display:block;line-height:1.1}
+.pips{display:flex;justify-content:center;gap:8px;margin:10px 0}
+.pip{width:34px;height:44px;border-radius:8px;border:2px dashed var(--line)}
+.pip.on{background:var(--sky);border:0}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:8px 0}
+.stat div{background:var(--panel);border-radius:14px;padding:8px}
+.stat b{display:block;font-size:28px;line-height:1.1}
+.stat .bad b{color:var(--red)}
+.big{min-height:76px;font-size:20px;box-shadow:none;color:#fff}
+.b-ok{background:var(--ok)}.b-err{background:var(--red)}.b-time{background:var(--yel);color:#0b1a2a}.b-start{background:var(--sky)}
+.bar{display:flex;gap:8px;margin-top:8px}.bar button{flex:1}
+.banner{background:var(--yel);color:#0b1a2a;border-radius:14px;padding:10px 14px;font-weight:600;margin:8px 0;text-align:center}
+.banner.r{background:var(--red);color:#fff}
+.score{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.score:last-child{border:0}
+.score .n{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.score .meter{height:8px;border-radius:4px;background:var(--line);margin-top:4px;overflow:hidden}
+.score .meter i{display:block;height:100%;background:var(--sky)}
+.score.cur{font-weight:800}
+.ranks div{display:flex;justify-content:space-between;padding:6px 10px;border-radius:10px}
+.ranks .me{background:var(--sky);color:#fff;font-weight:700}
+.tb{border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:8px}.gm{margin-top:10px}.win{background:var(--ok);color:#fff;border-radius:6px;padding:1px 6px;font-size:13px}.del{min-height:44px;font-size:14px}
+.paused{outline:4px solid var(--yel);border-radius:50%}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+ul.r{padding-left:20px;margin:6px 0}ul.r li{margin:4px 0}
+</style>
+
+<script>
+{
+const COOP_ROUNDS={2:4,3:6,4:4,5:5,6:6};
+const RANKS=['Újonc','Kadét','Parancsnok','Kapitány','Főkapitány'];
+const RANK_TXT=['Döcögős, füstös landolás, sok rémült utassal.','Majdnem katasztrófa – a légitársaság kártérítést fontolgat.','Remegő megközelítés, de épségben földet értetek.','Médiaszenzáció! Hónapokra előre be vagytok táblázva interjúkra.','Hősies landolás: díszfogadás, repülőtér a nevetekkel, vastaps.'];
+const BANDS={2:[0,11,16,21,29],3:[0,15,22,29,41],4:[0,11,16,21,29],5:[0,13,19,25,35],6:[0,15,22,29,41]};
+const BMAX={2:36,3:54,4:36,5:45,6:54};
+
+const def=()=>({view:'setup',mode:'comp',teams:['Halszálka','Jégtábla'],players:['',''],coopNames:'',saved:false,secs:35,target:12,coopPlayers:2,
+  round:1,ti:0,scores:[],turn:null,hist:[],last:null});
+let S;
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// audio
+let ac;
+const beep=(f=880,d=.12,v=.25)=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}};
+const tone=(f,at,d,v)=>{const t0=ac.currentTime+at;[[1,1],[2,.35],[3,.12]].forEach(([m,k])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(v*k,t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d+.05)})};
+const buzz=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  // fedélzeti „ding-dong” kétszer, majd egy fényes záróakkord
+  [[0,1046.5],[.28,784],[.7,1046.5],[.98,784]].forEach(([at,f])=>tone(f,at,.9,.3));
+  [1318.5,1568,2093].forEach(f=>tone(f,1.5,1.4,.16));
+ }catch(e){}
+ try{navigator.vibrate&&navigator.vibrate([250,100,250,100,400])}catch(e){}};
+let wl;const wake=async()=>{try{wl=await navigator.wakeLock?.request('screen')}catch(e){}};
+
+// timer
+let tick=null;
+const now=()=>performance.now();
+function left(){const t=S.turn;if(!t)return 0;if(t.running)return Math.max(0,t.endAt-now());return t.remain}
+function startTick(){stopTick();let lastSec=99;tick=setInterval(()=>{const l=left();const s=Math.ceil(l/1000);if(s!==lastSec){lastSec=s;if(s<=10&&s>0)beep(s<=3?1200:s<=5?950:700,.08)}
+  if(l<=0){S.turn.running=false;S.turn.remain=0;stopTick();buzz();endTurn('Lejárt az idő');return}drawClock()},100)}
+function stopTick(){clearInterval(tick);tick=null}
+
+function save(){} // placeholder, hot snapshot registered below
+function render(){({setup:vSetup,turn:vTurn,end:vEnd,hist:vHist}[S.view]||vSetup)()}
+
+function curTeams(){return S.mode==='coop'?['Csapat']:S.teams}
+function totalRounds(){return S.mode==='coop'?COOP_ROUNDS[S.coopPlayers]:null}
+
+// SETUP
+function vSetup(){
+  const coop=S.mode==='coop';
+  app.innerHTML=`
+  <div class="tabs" style="grid-template-columns:1fr 1fr 1fr"><button id="m-comp" aria-pressed="${!coop}">Verseny</button><button id="m-coop" aria-pressed="${coop}">Kooperatív</button><button id="m-hist">Előzmények</button></div>
+  <div class="card">
+  ${coop?`<label class="f" for="cp">Játékosok száma</label><select id="cp">${[2,3,4,5,6].map(n=>`<option ${n==S.coopPlayers?'selected':''}>${n}</option>`).join('')}</select>
+   <label class="f" for="cn">Játékosok nevei (vesszővel)</label><div class="team"><input id="cn" value="${esc(S.coopNames)}" placeholder="pl. Anna, Bence"></div>
+   <p class="mut">${COOP_ROUNDS[S.coopPlayers]} kör. Minden körben a toronyirányító szerepe balra adódik tovább.</p>`
+  :`<label class="f">Csapatok (lehetőleg 2 fős)</label><div id="tl">${S.teams.map((t,i)=>`<div class="tb"><div class="team"><input id="tn${i}" value="${esc(t)}" aria-label="${i+1}. csapat neve"><button data-del="${i}" aria-label="Törlés" ${S.teams.length<3?'disabled':''}>✕</button></div><div class="team"><input id="tp${i}" value="${esc(S.players[i]||'')}" placeholder="Játékosok, pl. Anna, Bence" aria-label="${i+1}. csapat játékosai"></div></div>`).join('')}</div>
+   <button id="add" ${S.teams.length>=4?'disabled':''}>+ Csapat</button>
+   <p class="mut">A kezdő csapat az, aki legutóbb repülőt szerelt össze. Az elsőként beírt kezd.</p>
+   <label class="f" for="tg">Győzelmi pont</label><select id="tg">${[8,10,12,15].map(n=>`<option ${n==S.target?'selected':''}>${n}</option>`).join('')}</select>`}
+  <label class="f" for="sc">Időzítő (a homokóra 30 mp)</label>
+  <select id="sc">${[30,35,40,45,60].map(n=>`<option value="${n}" ${n==S.secs?'selected':''}>${n} mp${n==30?' – eredeti':n==35||n==40?' – első játékhoz':''}</option>`).join('')}</select>
+  <button class="go" id="go">Felszállás</button>
+  </div>
+  ${rulesBox()}`;
+  const $=id=>document.getElementById(id);
+  $('m-comp').onclick=()=>{S.mode='comp';render()};
+  $('m-coop').onclick=()=>{S.mode='coop';render()};
+  $('m-hist').onclick=()=>{S.prev='setup';S.view='hist';render()};
+  $('sc').onchange=e=>S.secs=+e.target.value;
+  if(coop){$('cp').onchange=e=>{S.coopPlayers=+e.target.value;render()};$('cn').oninput=e=>S.coopNames=e.target.value}
+  else{
+    S.teams.forEach((_,i)=>{$('tn'+i).oninput=e=>S.teams[i]=e.target.value;$('tp'+i).oninput=e=>S.players[i]=e.target.value});
+    app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.teams.splice(+b.dataset.del,1);S.players.splice(+b.dataset.del,1);render()});
+    $('add').onclick=()=>{S.players.push('');S.teams.push(['Hóvihar','Kriltúra','Fóka Airways'][S.teams.length-2]||'Új csapat');render()};
+    $('tg').onchange=e=>S.target=+e.target.value;
+  }
+  $('go').onclick=()=>{beep(660,.05,.01);if(!coop)S.teams=S.teams.map((t,i)=>t.trim()||`${i+1}. csapat`);
+    S.saved=false;S.startedAt=Date.now();S.round=1;S.ti=0;S.scores=curTeams().map(()=>0);S.hist=[];newTurn();S.view='turn';wake();render()};
+}
+
+function rulesBox(){return `<details class="card"><summary>Gyors szabályemlékeztető</summary><ul class="r">
+<li>Kör = minden csapat egyszer jön. Páros körben a torony és a személyzet szerepet cserél.</li>
+<li>A torony húz, csak a kártyán lévő utasítást mondhatja – nem mutathat, nem mondhatja meg a panelkártya helyét.</li>
+<li>Minden teljesített kártya után a személyzet kap 1 időjelzőt; egy időjelzővel újraindítható az óra.</li>
+<li>A kör véget ér: 5 kártya, lejárt idő, vagy a 2. hiba.</li>
+<li>Pont: 1 / teljesített kártya. Ha mind az 5 megvan, a megmaradt időjelzők is +1 pontot érnek.</li>
+<li>Óvás: az ellenfél megállíthatja az időt. Jogos óvásnál az aktuális és a kifogásolt kártya is kiesik.</li>
+<li>A játék annak a körnek a végén ér véget, amelyben valaki eléri a célpontot.</li></ul></details>`}
+
+// TURN
+function newTurn(){S.turn={cards:0,errors:0,counters:0,running:false,started:false,remain:S.secs*1000,endAt:0,paused:false,log:[]}}
+function tower(){ // who is tower hint
+  if(S.mode==='coop')return `${((S.round-1)%S.coopPlayers)+1}. játékos a torony`;
+  return S.round%2?'Kezdő toronyirányító':'Szerepcsere! A másik játékos a torony';
+}
+function vTurn(){
+  const t=S.turn,teams=curTeams(),tr=totalRounds();
+  app.innerHTML=`
+  <div class="who"><span class="mut">${tr?`${S.round}. / ${tr} kör`:`${S.round}. kör`} · ${esc(tower())}</span><b>${esc(teams[S.ti])}</b></div>
+  <div class="clock" id="clk"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="50" cy="50" r="45" fill="none" stroke="var(--sky)" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
+   <div><div class="t" id="tt"></div><div class="s" id="ts"></div></div></div>
+  <div class="pips">${[0,1,2,3,4].map(i=>`<div class="pip ${i<t.cards?'on':''}"></div>`).join('')}</div>
+  <div class="stat"><div><b>${t.cards}/5</b><span class="mut">kártya</span></div><div class="${t.errors?'bad':''}"><b>${t.errors}/2</b><span class="mut">hiba</span></div><div><b>${t.counters}</b><span class="mut">időjelző</span></div></div>
+  ${t.errors===1?'<div class="banner r">Egy hiba már volt – a következő véget vet a körnek!</div>':''}
+  ${!t.started?`<button class="big b-start" id="start" style="width:100%">Indítás</button>`:`
+  <div class="grid2"><button class="big b-ok" id="ok">✓ Kártya kész</button><button class="big b-err" id="err">✕ Hiba</button></div>
+  <div class="bar"><button class="big b-time" id="flip" ${t.counters?'':'disabled'}>⏳ Időjelző → új idő</button></div>
+  <div class="bar"><button id="pause">${t.paused?'▶ Folytatás':'⏸ Óvás / szünet'}</button><button id="undo" ${t.log.length?'':'disabled'}>↶ Vissza</button><button id="stop">Kör vége</button></div>`}
+  ${scoreBoard()}
+  <div class="bar"><button id="reset">Új játék</button></div>`;
+  const $=id=>document.getElementById(id);
+  drawClock();
+  if(!t.started){$('start').onclick=()=>{beep(1000,.1);t.started=true;t.running=true;t.endAt=now()+t.remain;startTick();render()}}
+  else{
+    $('ok').onclick=()=>{t.log.push('ok');t.cards++;t.counters++;beep(1300,.07);if(t.cards>=5){endTurn('Mind az 5 kártya kész!');return}render()};
+    $('err').onclick=()=>{t.log.push('err');t.errors++;beep(300,.2);if(t.errors>=2){beep(330,.18,.3);setTimeout(()=>beep(220,.35,.3),200);endTurn('Második hiba – adás megszakadt');return}render()};
+    $('flip').onclick=()=>{if(!t.counters)return;t.log.push('flip:'+left());t.counters--;t.remain=S.secs*1000;if(t.running)t.endAt=now()+t.remain;beep(700,.1);render()};
+    $('pause').onclick=()=>{if(t.paused){t.paused=false;t.running=true;t.endAt=now()+t.remain;startTick()}else{t.remain=left();t.running=false;t.paused=true;stopTick()}render()};
+    $('undo').onclick=()=>{const a=t.log.pop();if(a==='ok'){t.cards--;t.counters=Math.max(0,t.counters-1)}else if(a==='err')t.errors--;else if(a?.startsWith('flip:')){t.counters++;t.remain=+a.slice(5);if(t.running)t.endAt=now()+t.remain}render()};
+    $('stop').onclick=()=>endTurn('Kör lezárva kézzel');
+  }
+  $('reset').onclick=resetAsk;
+}
+function drawClock(){
+  const tt=document.getElementById('tt');if(!tt)return;
+  const l=left(),s=Math.ceil(l/1000),t=S.turn;
+  tt.textContent=s;
+  document.getElementById('ts').textContent=t.paused?'Szünet – óvás':(!t.started?'mp':'mp hátra');
+  document.getElementById('arc').setAttribute('stroke-dashoffset',String(100-100*l/(S.secs*1000)));
+  document.getElementById('arc').setAttribute('stroke',s<=5?'var(--red)':'var(--sky)');
+  const c=document.getElementById('clk');c.classList.toggle('low',s<=5&&t.started);c.classList.toggle('paused',!!t.paused);
+}
+function scoreBoard(){
+  const teams=curTeams();
+  if(S.mode==='coop'){const p=S.coopPlayers,sc=S.scores[0];return `<h2>Közös pontszám: ${sc}</h2>${rankList(sc)}`}
+  return `<h2>Eredmény</h2><div class="card">${teams.map((n,i)=>`<div class="score ${i===S.ti&&S.view==='turn'?'cur':''}"><div style="flex:1"><div>${esc(n)}</div><div class="meter"><i style="width:${Math.min(100,100*S.scores[i]/S.target)}%"></i></div></div><div class="n">&nbsp;${S.scores[i]}</div></div>`).join('')}<p class="mut">Cél: ${S.target} pont, a kör végén dől el.</p></div>`;
+}
+function rankIdx(sc){const b=BANDS[S.coopPlayers];let r=0;b.forEach((v,i)=>{if(sc>=v)r=i});return r}
+function rankList(sc){const b=BANDS[S.coopPlayers],me=rankIdx(sc);return `<div class="card ranks">${RANKS.map((r,i)=>`<div class="${i===me?'me':''}"><span>${r}</span><span>${b[i]}–${i<4?b[i+1]-1:BMAX[S.coopPlayers]}</span></div>`).join('')}</div>`}
+
+// END OF TURN
+function endTurn(why){
+  stopTick();const t=S.turn;t.running=false;
+  const bonus=t.cards>=5?t.counters:0,pts=t.cards+bonus;
+  S.scores[S.ti]+=pts;
+  S.last={why,cards:t.cards,bonus,pts,team:curTeams()[S.ti]};
+  S.hist.push({ti:S.ti,round:S.round,pts});
+  S.view='end';render();
+}
+function vEnd(){
+  const L=S.last,teams=curTeams(),lastInRound=S.ti===teams.length-1;
+  let over=false,msg='';
+  if(lastInRound){
+    if(S.mode==='coop'){if(S.round>=totalRounds()){over=true;const r=rankIdx(S.scores[0]);msg=`<div class="banner">Leszálltatok! Rang: ${RANKS[r]}</div><p>${RANK_TXT[r]}</p>`}}
+    else{const mx=Math.max(...S.scores);if(mx>=S.target){over=true;const w=teams.filter((_,i)=>S.scores[i]===mx);msg=`<div class="banner">${w.length>1?'Holtverseny':'Győztes'}: ${w.map(esc).join(', ')} – ${mx} pont</div>`}}
+  }
+  if(over&&!S.saved){S.saved=true;saveGame()}
+  app.innerHTML=`
+  <div class="who"><span class="mut">${esc(L.why)}</span><b>${esc(L.team)}: +${L.pts} pont</b></div>
+  <div class="stat"><div><b>${L.cards}</b><span class="mut">kártya</span></div><div><b>+${L.bonus}</b><span class="mut">időjelző-bónusz</span></div><div><b>${L.pts}</b><span class="mut">összesen</span></div></div>
+  ${L.cards>=5?'<p class="mut" style="text-align:center">A bónuszpontokhoz húzzatok ennyi lapot a pakliból a gyűjteményetekbe, az időjelzőket tegyétek vissza.</p>':''}
+  ${msg}
+  ${over?`<p class="mut" style="text-align:center" id="svmsg">${esc(saveMsg)}</p><button class="go" id="hist2">Előzmények</button>`:`<button class="go" id="next">${lastInRound?`Következő kör (${S.round+1}.)${S.mode==='comp'?' – szerepcsere!':''}`:`Következő: ${esc(teams[S.ti+1])}`}</button>`}
+  <div class="bar"><button id="fix">↶ Kör visszavonása</button><button id="reset">Új játék</button></div>
+  ${scoreBoard()}`;
+  const $=id=>document.getElementById(id);
+  if(!over)$('next').onclick=()=>{if(lastInRound){S.round++;S.ti=0}else S.ti++;newTurn();S.view='turn';render()};
+  if(over)$('hist2').onclick=()=>{S.prev='end';S.view='hist';render()};
+  $('fix').onclick=()=>{if(over&&S.savedId){removeGame(S.savedId);S.savedId=null}S.saved=false;const h=S.hist.pop();if(h){S.scores[h.ti]-=h.pts}newTurn();S.view='turn';render()};
+  $('reset').onclick=resetAsk;
+}
+function resetAsk(){
+  const b=document.getElementById('reset');
+  if(b.dataset.sure){stopTick();const keep={players:S.players,coopNames:S.coopNames,mode:S.mode,teams:S.teams,secs:S.secs,target:S.target,coopPlayers:S.coopPlayers};S=Object.assign(def(),keep);render();return}
+  b.dataset.sure=1;b.textContent='Biztos? Koppints újra';b.style.background='var(--red)';b.style.color='#fff';
+  setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Új játék';b.style.background='';b.style.color=''}},3000);
+}
+
+
+// HISTORY
+let db=null,games=[],dbState='töltés…',saveMsg='';
+const LKEY='pingvin-games';
+const lsGames=()=>{try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}};
+const lsPut=a=>{try{localStorage.setItem(LKEY,JSON.stringify(a))}catch(e){}};
+const names=s=>String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+function gameRecord(){
+  const teams=curTeams();
+  const rec={at:Date.now(),mode:S.mode,rounds:S.round,secs:S.secs};
+  if(S.mode==='coop'){const r=rankIdx(S.scores[0]);Object.assign(rec,{teams:[{name:'Csapat',players:names(S.coopNames),score:S.scores[0]}],rank:RANKS[r],players:S.coopPlayers})}
+  else{const mx=Math.max(...S.scores);rec.teams=teams.map((n,i)=>({name:n,players:names(S.players[i]),score:S.scores[i],win:S.scores[i]===mx}))}
+  return rec;
+}
+async function saveGame(){
+  const rec=gameRecord(),id='g'+rec.at;S.savedId=id;
+  saveMsg='Mentés…';
+  if(db){try{await db.doc('games/'+id).set(rec);saveMsg='A játék elmentve az előzmények közé.'}catch(e){saveMsg='Nem sikerült menteni a felhőbe, ezen az eszközön elmentve.';lsPut([...lsGames(),{id,...rec}])}}
+  else{lsPut([...lsGames(),{id,...rec}]);saveMsg='A játék elmentve ezen az eszközön.'}
+  const m=document.getElementById('svmsg');if(m)m.textContent=saveMsg;
+}
+async function removeGame(id){
+  lsPut(lsGames().filter(g=>g.id!==id));
+  if(db){try{await db.doc('games/'+id).delete()}catch(e){}}
+  games=games.filter(g=>g.id!==id);if(S.view==='hist')render();
+}
+function allGames(){const m=new Map();[...lsGames(),...games].forEach(g=>m.set(g.id,g));return [...m.values()].sort((a,b)=>b.at-a.at)}
+const fmt=t=>{const d=new Date(t);return d.toLocaleDateString('hu-HU',{year:'numeric',month:'short',day:'numeric'})+' '+d.toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'})};
+function vHist(){
+  const G=allGames();
+  // player stats from competitive games
+  const st={};G.filter(g=>g.mode==='comp').forEach(g=>g.teams.forEach(t=>t.players.forEach(p=>{const k=p.toLowerCase();st[k]=st[k]||{n:p,g:0,w:0,pts:0};st[k].g++;st[k].pts+=t.score;if(t.win)st[k].w++})));
+  const top=Object.values(st).sort((a,b)=>b.w-a.w||b.w/b.g-a.w/a.g||b.pts-a.pts).slice(0,10);
+  const maxW=Math.max(1,...top.map(p=>p.w));
+  app.innerHTML=`
+  <div class="bar" style="margin-top:12px"><button id="back">← Vissza</button></div>
+  <h2>Előzmények</h2>
+  <p class="mut">${G.length} lejátszott játék · ${db?'mentés a fiókodhoz kötve, minden eszközről elérhető':'mentés ezen az eszközön'}${dbState&&!db?' ('+esc(dbState)+')':''}</p>
+  ${top.length?`<h2>Legtöbb győzelem</h2><div class="card">${top.map(p=>`<div class="score"><div style="flex:1"><div>${esc(p.n)} <span class="mut">· ${p.g} játék, ${p.pts} pont</span></div><div class="meter"><i style="width:${100*p.w/maxW}%"></i></div></div><div class="n">&nbsp;${p.w}</div></div>`).join('')}</div>`:''}
+  ${G.length?G.map(g=>`<div class="card gm">
+    <div class="row" style="justify-content:space-between"><b>${g.mode==='coop'?'Kooperatív – '+esc(g.rank||''):'Verseny'}</b><span class="mut">${esc(fmt(g.at))}</span></div>
+    ${g.teams.map(t=>`<div class="score"><div style="flex:1"><div>${t.win?'<span class="win">Győztes</span> ':''}${esc(t.name)}</div>${t.players.length?`<div class="mut">${t.players.map(esc).join(', ')}</div>`:''}</div><div class="n">&nbsp;${t.score}</div></div>`).join('')}
+    <div class="row" style="justify-content:space-between"><span class="mut">${g.rounds} kör · ${g.secs} mp</span><button class="del" data-id="${esc(g.id)}">Törlés</button></div>
+  </div>`).join(''):'<div class="card"><p>Még nincs mentett játék. A játék végén automatikusan ide kerül.</p></div>'}`;
+  document.getElementById('back').onclick=()=>{S.view=S.prev||'setup';render()};
+  app.querySelectorAll('.del').forEach(b=>b.onclick=()=>{if(b.dataset.sure){removeGame(b.dataset.id);return}b.dataset.sure=1;b.textContent='Biztos?';b.style.background='var(--red)';b.style.color='#fff'});
+}
+(async()=>{
+  const timer=setTimeout(()=>{dbState=window.claude?'a felhő nem érhető el':'';if(S&&S.view==='hist')render()},10000);
+  try{const c=await window.claude?.use?.('db');if(!c){clearTimeout(timer);dbState=window.claude?'nem bejelentkezve':'';if(S&&S.view==='hist')render();return}
+    db=c;
+    db.collection('games').onSnapshot(snap=>{clearTimeout(timer);games=snap.docs.map(d=>({id:d.id,...d.data()}));
+      // move device-only games to cloud once
+      const loc=lsGames();if(loc.length&&!snap.metadata?.fromCache){loc.forEach(g=>{const {id,...r}=g;if(!games.some(x=>x.id===id))db.doc('games/'+id).set(r).catch(()=>{})});lsPut([])}
+      if(S&&S.view==='hist')render()},()=>{clearTimeout(timer);dbState='a felhő nem érhető el'});
+  }catch(e){clearTimeout(timer);dbState='a felhő nem érhető el'}
+})();
+
+function start(d){
+  S=Object.assign(def(),d&&d.view?d:{});
+  try{if(!d||!d.view){const ls=JSON.parse(localStorage.getItem('pingvin')||'null');if(ls)Object.assign(S,{players:ls.players||S.teams.map(()=>''),coopNames:ls.coopNames||'',teams:ls.teams||S.teams,secs:ls.secs||S.secs,target:ls.target||S.target,mode:ls.mode||S.mode,coopPlayers:ls.coopPlayers||S.coopPlayers})}}catch(e){}
+  if(S.turn&&S.turn.running){S.turn.remain=Math.max(0,S.turn.endAt-now());S.turn.running=false;S.turn.paused=true}
+  render();
+}
+setInterval(()=>{try{localStorage.setItem('pingvin',JSON.stringify({players:S.players,coopNames:S.coopNames,teams:S.teams,secs:S.secs,target:S.target,mode:S.mode,coopPlayers:S.coopPlayers}))}catch(e){}},2000);
+window.claude?.hot?.snapshot?.(()=>{const c=JSON.parse(JSON.stringify(S));if(c.turn&&c.turn.running){c.turn.remain=left()}return c});
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
